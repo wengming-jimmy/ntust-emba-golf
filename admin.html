@@ -44,7 +44,7 @@
 <button class="secondary" onclick="exportCsv()">⬇️ 匯出 CSV</button>
 <button class="secondary" onclick="lock()">🔒 鎖定後台</button>
 </div>
-<input id="search" placeholder="搜尋姓名、科系、編號、後5碼…" oninput="render()" style="margin-top:12px">
+<input id="search" placeholder="搜尋姓名、年度、科系、編號、後5碼…" oninput="render()" style="margin-top:12px">
 <select id="filter" onchange="render()"><option value="">全部</option><option value="paid">已回填</option><option value="unpaid">未回填</option></select>
 </div>
 <div class="card" id="list"></div>
@@ -72,7 +72,7 @@ function render(){
   const sz={};R.forEach(r=>sz[r[9]]=(sz[r[9]]||0)+1);
   $('sizes').textContent='衣服尺寸：'+Object.entries(sz).map(([k,v])=>k+'×'+v).join('　');
   const rows=R.filter(r=>(!q||r.join(' ').includes(q))&&(!f||(f==='paid'?r[14]:!r[14])));
-  $('list').innerHTML=rows.length?rows.map(r=>'<div class="row"><div class="info"><b>'+esc(r[1])+'　'+esc(r[2])+'</b>　'+esc(r[3])+'　'
+  $('list').innerHTML=rows.length?rows.map(r=>'<div class="row"><div class="info"><b>'+esc(r[1])+'　'+esc(r[2])+'</b>　'+(r[16]?esc(r[16])+' 年度　':'')+esc(r[3])+'　'
     +(r[14]?'<span class="tag paid">後5碼 '+esc(r[14])+'</span>':'<span class="tag unpaid">未回填</span>')+'<br>'
     +'<span class="small">'+esc(r[4])+'　'+esc(r[5])+'　生日 '+esc(r[6])+' '+esc(r[7])+'　'+esc(r[9])+'／'+esc(r[10])+'　角色：'+esc(r[8])+'　'+esc(r[13])
     +(r[12+0]&&r[11]&&r[11].startsWith('http')?'　<a style="color:#ffe08a" target="_blank" href="'+esc(r[11])+'">生活照</a>':'')+'</span></div>'
