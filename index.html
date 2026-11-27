@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台科大 EMBA 115 高爾夫球社｜社員登錄</title>
+<link rel="stylesheet" href="style.css?v=1">
+<script src="config.js?v=1"></script>
+<script src="magic.js?v=1"></script>
+</head>
+<body>
+<div class="wrap">
+<div class="top">⛳ ✨ 🔮</div>
+<h1><small>臺灣科技大學 EMBA 115 年度</small>高爾夫球社 社員登錄</h1>
+<p class="sub">歡迎加入高球社！填完資料，社長程翔聖會寄歡迎信和入社費匯款資訊給你，<br>最後還會揭曉你的<b>星座魔法</b>和你在高球社的<b>專屬角色</b>。</p>
+<p class="small" style="text-align:center">安心提醒：這裡只收社員登錄需要的資料，絕不收密碼、身分證或驗證碼。</p>
+
+<div class="card" id="formCard">
+<h2>填寫社員資料</h2>
+<form id="form">
+<label>姓名 *<input id="name" maxlength="30" required></label>
+<label>科系 *
+<select id="dept" required>
+<option value="">請選擇</option><option>管理研究所（管研）</option><option>企業管理系</option><option>資訊管理系</option><option>工業管理系</option><option>財務金融研究所</option><option>科技管理研究所</option><option>其他</option>
+</select></label>
+<label id="deptOtherWrap" class="hidden">請填寫科系 *<input id="deptOther" maxlength="30"></label>
+<label>Email *（歡迎信和匯款資訊會寄到這裡）<input id="email" type="email" maxlength="80" required></label>
+<label>手機（選填）<input id="phone" inputmode="tel" placeholder="例如 0912-345-678" maxlength="20"></label>
+<label>生日 *（年份可不填，月、日用來算星座）</label>
+<div class="grid3">
+<select id="byear"><option value="">年份不填</option></select>
+<select id="bmonth" required></select>
+<select id="bday" required></select>
+</div>
+<label>衣服尺寸 *
+<select id="size" required>
+<option value="">請選擇</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option><option>3XL</option><option>4XL</option>
+</select></label>
+<label>飲食習慣 *</label>
+<div class="pills">
+<label><input type="radio" name="diet" value="葷食" checked>🍖 葷食</label>
+<label><input type="radio" name="diet" value="素食">🥬 素食</label>
+</div>
+<label>個人生活照（選填）<input id="photo" type="file" accept="image/*"></label>
+<img id="preview" class="preview hidden" alt="預覽">
+<p class="small">照片會自動縮小後上傳，只給社團內部做社員介紹用。</p>
+<button type="submit" id="submitBtn">✨ 送出，揭曉我的星座魔法</button>
+<p class="err" id="err"></p>
+</form>
+</div>
+
+<div class="card hidden" id="resultCard">
+<div class="result" id="result"></div>
+<div class="bank">
+<div>💌 歡迎信已寄到你的 Email（若沒看到請查垃圾郵件匣）。入社費請轉帳至：</div>
+代碼：(004）臺灣銀行館前分行<br>戶名：章碧文<br>帳號：<b>007008144017</b>
+<div style="text-align:center;margin-top:10px"><img src="qr.png" alt="入社費收款碼" style="width:220px;max-width:80%;border-radius:10px;background:#fff"><div class="small">入社費收款碼（銀行 App 掃碼轉帳）</div></div>
+</div>
+<p class="save" id="save"></p>
+<a class="btn hidden" id="payLink" href="#">✍️ 轉帳完成了，回填匯款後 5 碼</a>
+<button type="button" class="secondary" onclick="location.reload()">再登錄一位社員</button>
+</div>
+<p class="foot">志明哥做的 ⛳ 台科大 EMBA 115 高爾夫球社</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const by=$('byear'),bm=$('bmonth'),bd=$('bday');
+for(let y=2008;y>=1940;y--){const o=document.createElement('option');o.value=y;o.textContent=y+' 年';by.appendChild(o);}
+bm.innerHTML='<option value="">月</option>';bd.innerHTML='<option value="">日</option>';
+for(let m=1;m<=12;m++){const o=document.createElement('option');o.value=m;o.textContent=m+' 月';bm.appendChild(o);}
+for(let d=1;d<=31;d++){const o=document.createElement('option');o.value=d;o.textContent=d+' 日';bd.appendChild(o);}
+$('dept').addEventListener('change',e=>{const s=e.target.value==='其他';$('deptOtherWrap').classList.toggle('hidden',!s);$('deptOther').required=s;});
+let photoData='';
+$('photo').addEventListener('change',e=>{
+  const f=e.target.files[0];photoData='';$('preview').classList.add('hidden');if(!f)return;
+  const img=new Image(),url=URL.createObjectURL(f);
+  img.onload=()=>{const max=1200;let w=img.width,h=img.height;if(w>max||h>max){const r=Math.min(max/w,max/h);w=Math.round(w*r);h=Math.round(h*r);}
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+    photoData=c.toDataURL('image/jpeg',0.82);$('preview').src=photoData;$('preview').classList.remove('hidden');URL.revokeObjectURL(url);};
+  img.onerror=()=>{$('err').textContent='這張照片讀不到，換一張試試（建議 JPG／PNG）。';};
+  img.src=url;
+});
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();$('err').textContent='';
+  const name=$('name').value.trim(),email=$('email').value.trim();
+  let dept=$('dept').value;if(dept==='其他')dept=$('deptOther').value.trim();
+  let phone=$('phone').value.trim();const dg=phone.replace(/\D/g,'');if(/^09\d{8}$/.test(dg))phone=dg.slice(0,4)+'-'+dg.slice(4,7)+'-'+dg.slice(7);
+  const m=parseInt(bm.value),d=parseInt(bd.value),size=$('size').value,diet=document.querySelector('input[name=diet]:checked').value;
+  if(!name||!dept||!email||!m||!d||!size){$('err').textContent='請把 * 欄位和生日月、日都填好喔。';return;}
+  const z=golfZodiac(m,d);
+  const birthday=(by.value?by.value+'/':'')+String(m).padStart(2,'0')+'/'+String(d).padStart(2,'0');
+  const btn=$('submitBtn');btn.disabled=true;btn.textContent='魔法傳送中…'+(photoData?'（上傳照片中）':'');
+  let ok=false,msg='';
+  try{
+    const r=await apiPost({action:'register',name,dept,email,phone,birthday,zodiac:z.name,role:z.role,size,diet,photo:photoData});
+    if(r.ok){ok=true;msg=r.emailSent?'✅ 登錄成功！社員編號 '+r.id+'，歡迎信已寄出。':'✅ 登錄成功（社員編號 '+r.id+'），但歡迎信沒寄出去，請聯絡社長。';
+      $('payLink').href=r.payUrl;$('payLink').classList.remove('hidden');}
+    else msg='⚠️ 送出時遇到問題：'+(r.error||'未知錯誤')+'，請再試一次。';
+  }catch(x){msg='⚠️ 目前連不到資料庫，請檢查網路後再送一次，資料尚未存入。';}
+  btn.disabled=false;btn.textContent='✨ 送出，揭曉我的星座魔法';
+  if(!ok){$('err').textContent=msg;return;}
+  $('formCard').classList.add('hidden');$('resultCard').classList.remove('hidden');
+  $('result').innerHTML=magicCardHTML(name,z)+'<p class="small">科系：'+esc(dept)+'　尺寸：'+size+'　飲食：'+diet+'</p>';
+  $('save').textContent=msg;window.scrollTo({top:0,behavior:'smooth'});
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>後台｜台科大 EMBA 115 高爾夫球社</title>
+<link rel="stylesheet" href="style.css?v=1">
+<script src="config.js?v=1"></script>
+<script src="magic.js?v=1"></script>
+<style>
+.wrap{max-width:1100px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:rgba(0,0,0,.25);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:28px;color:#ffe08a}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid rgba(255,224,138,.2);padding:10px 0}
+.row .info{flex:1;min-width:240px;line-height:1.6}
+.row button{width:auto;padding:8px 12px;font-size:14px;margin:0}
+.tag{display:inline-block;padding:2px 8px;border-radius:8px;font-size:13px}
+.paid{background:#2e8b57}.unpaid{background:#8b3a3a}
+.tools{display:flex;gap:10px;flex-wrap:wrap}.tools button{width:auto;flex:1}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1><small>台科大 EMBA 115 高爾夫球社</small>社員後台</h1>
+<div class="card" id="lockCard">
+<label>後台密碼<input id="pw" type="password"></label>
+<button onclick="unlock()">🔓 解鎖並載入名單</button>
+<p class="err" id="lockErr"></p>
+</div>
+<div class="hidden" id="main">
+<div class="card">
+<div class="stats">
+<div class="stat"><b id="sTotal">0</b>社員</div>
+<div class="stat"><b id="sPaid">0</b>已回填後5碼</div>
+<div class="stat"><b id="sUnpaid">0</b>未回填</div>
+<div class="stat"><b id="sVeg">0</b>素食</div>
+</div>
+<p class="small" id="sizes"></p>
+<div class="tools">
+<button onclick="load()">🔄 重新載入</button>
+<button class="secondary" onclick="exportCsv()">⬇️ 匯出 CSV</button>
+<button class="secondary" onclick="lock()">🔒 鎖定後台</button>
+</div>
+<input id="search" placeholder="搜尋姓名、科系、編號、後5碼…" oninput="render()" style="margin-top:12px">
+<select id="filter" onchange="render()"><option value="">全部</option><option value="paid">已回填</option><option value="unpaid">未回填</option></select>
+</div>
+<div class="card" id="list"></div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let KEY=sessionStorage.getItem('golfAdmin')||'',H=[],R=[];
+async function unlock(){KEY=$('pw').value.trim();await load();}
+function lock(){sessionStorage.removeItem('golfAdmin');location.reload();}
+async function load(){
+  $('lockErr').textContent='';
+  try{
+    const r=await apiPost({action:'list',adminKey:KEY});
+    if(!r.ok){$('lockErr').textContent=r.error||'載入失敗';$('lockCard').classList.remove('hidden');$('main').classList.add('hidden');return;}
+    sessionStorage.setItem('golfAdmin',KEY);H=r.headers;R=r.rows;
+    $('lockCard').classList.add('hidden');$('main').classList.remove('hidden');render();
+  }catch(x){$('lockErr').textContent='連不到資料庫';}
+}
+function render(){
+  const q=$('search').value.trim(),f=$('filter').value;
+  $('sTotal').textContent=R.length;
+  const paid=R.filter(r=>r[14]).length;$('sPaid').textContent=paid;$('sUnpaid').textContent=R.length-paid;
+  $('sVeg').textContent=R.filter(r=>r[10]==='素食').length;
+  const sz={};R.forEach(r=>sz[r[9]]=(sz[r[9]]||0)+1);
+  $('sizes').textContent='衣服尺寸：'+Object.entries(sz).map(([k,v])=>k+'×'+v).join('　');
+  const rows=R.filter(r=>(!q||r.join(' ').includes(q))&&(!f||(f==='paid'?r[14]:!r[14])));
+  $('list').innerHTML=rows.length?rows.map(r=>'<div class="row"><div class="info"><b>'+esc(r[1])+'　'+esc(r[2])+'</b>　'+esc(r[3])+'　'
+    +(r[14]?'<span class="tag paid">後5碼 '+esc(r[14])+'</span>':'<span class="tag unpaid">未回填</span>')+'<br>'
+    +'<span class="small">'+esc(r[4])+'　'+esc(r[5])+'　生日 '+esc(r[6])+' '+esc(r[7])+'　'+esc(r[9])+'／'+esc(r[10])+'　角色：'+esc(r[8])+'　'+esc(r[13])
+    +(r[12+0]&&r[11]&&r[11].startsWith('http')?'　<a style="color:#ffe08a" target="_blank" href="'+esc(r[11])+'">生活照</a>':'')+'</span></div>'
+    +'<button class="secondary" onclick="editLast5(\''+r[1]+'\')">改後5碼</button>'
+    +'<button class="secondary" onclick="resend(\''+r[1]+'\')">重寄信</button>'
+    +'<button class="secondary" onclick="del(\''+r[1]+'\',\''+esc(r[2])+'\')">刪除</button></div>').join(''):'<p>目前沒有資料</p>';
+}
+async function act(body,ok){const r=await apiPost(Object.assign({adminKey:KEY},body));if(!r.ok)alert(r.error||'失敗');else{if(ok)alert(ok);load();}}
+function editLast5(id){const v=prompt('輸入 '+id+' 的匯款後5碼（留空＝清除）');if(v===null)return;if(v&&!/^\d{5}$/.test(v))return alert('請填 5 位數字');act({action:'update',id,last5:v});}
+function resend(id){if(confirm('重寄歡迎信給 '+id+'？'))act({action:'resend',id},'已重寄');}
+function del(id,n){if(confirm('確定刪除 '+id+' '+n+'？無法復原'))act({action:'remove',id});}
+function exportCsv(){
+  const csv=[H].concat(R).map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='高球社社員名單.csv';a.click();
+}
+if(KEY)load();
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回填匯款後5碼｜台科大 EMBA 115 高爾夫球社</title>
+<link rel="stylesheet" href="style.css?v=1">
+<script src="config.js?v=1"></script>
+<script src="magic.js?v=1"></script>
+</head>
+<body>
+<div class="wrap">
+<div class="top">⛳ 💰 ✨</div>
+<h1><small>台科大 EMBA 115 高爾夫球社</small>回填匯款後 5 碼</h1>
+
+<div class="card" id="loading"><p>魔法讀取中…</p></div>
+
+<div class="card hidden" id="formCard">
+<h2 id="hello"></h2>
+<div class="bank">
+入社費轉帳資訊<br>代碼：(004）臺灣銀行館前分行<br>戶名：章碧文<br>帳號：<b>007008144017</b>
+<div style="text-align:center;margin-top:10px"><img src="qr.png" alt="入社費收款碼" style="width:220px;max-width:80%;border-radius:10px;background:#fff"><div class="small">入社費收款碼（銀行 App 掃碼轉帳）</div></div>
+</div>
+<p id="already" class="save hidden"></p>
+<form id="form">
+<label>匯款帳號後 5 碼 *<input id="last5" inputmode="numeric" pattern="\d{5}" maxlength="5" placeholder="例如 12345" required style="font-size:26px;letter-spacing:8px;text-align:center"></label>
+<button type="submit" id="btn">✅ 送出後 5 碼</button>
+<p class="err" id="err"></p>
+</form>
+</div>
+
+<div class="card hidden" id="doneCard">
+<p class="save" id="doneMsg"></p>
+<div class="result" id="result"></div>
+<p class="sub">謝謝你！社長程翔聖和全體社員，球場見 ⛳</p>
+</div>
+
+<div class="card hidden" id="badCard"><p class="err" id="badMsg"></p><a class="btn secondary" href="index.html">前往社員登錄</a></div>
+<p class="foot">志明哥做的 ⛳ 台科大 EMBA 115 高爾夫球社</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const q=new URLSearchParams(location.search),id=q.get('id')||'',k=q.get('k')||'';
+function show(c){['loading','formCard','doneCard','badCard'].forEach(x=>$(x).classList.toggle('hidden',x!==c));}
+function bad(m){$('badMsg').textContent=m;show('badCard');}
+(async()=>{
+  if(!id||!k)return bad('連結不完整，請從歡迎信中的「回填匯款後5碼」按鈕進入。');
+  try{
+    const r=await apiPost({action:'lookup',id,k});
+    if(!r.ok)return bad(r.error||'查不到資料');
+    $('hello').textContent='✨ '+r.name+'（'+r.id+'），請回填匯款後 5 碼';
+    if(r.last5){$('already').textContent='你已回填過：'+r.last5+'（'+r.paidAt+'），如填錯可重新送出覆蓋。';$('already').classList.remove('hidden');}
+    show('formCard');
+  }catch(x){bad('目前連不到資料庫，請稍後再開一次這個連結。');}
+})();
+$('last5').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,5);});
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();$('err').textContent='';
+  const last5=$('last5').value;if(!/^\d{5}$/.test(last5)){$('err').textContent='請填 5 位數字喔。';return;}
+  $('btn').disabled=true;$('btn').textContent='傳送中…';
+  try{
+    const r=await apiPost({action:'pay',id,k,last5});
+    if(!r.ok){$('err').textContent=r.error||'送出失敗，請再試一次';}
+    else{
+      $('doneMsg').textContent='✅ 已收到匯款後 5 碼：'+r.last5+'，社團會盡快對帳！';
+      const z=golfZodiacByName(r.zodiac);
+      $('result').innerHTML=z?magicCardHTML(r.name,z):'';
+      show('doneCard');window.scrollTo({top:0,behavior:'smooth'});
+    }
+  }catch(x){$('err').textContent='連不到資料庫，請檢查網路後再送一次。';}
+  $('btn').disabled=false;$('btn').textContent='✅ 送出後 5 碼';
+});
+</script>
+</body>
+</html>
