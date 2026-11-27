@@ -19,6 +19,8 @@
 <h2>填寫社員資料</h2>
 <form id="form">
 <label>姓名 *<input id="name" maxlength="30" required></label>
+<label>性別 *</label>
+<div class="pills"><label><input type="radio" name="gender" value="男" checked>👨 男</label><label><input type="radio" name="gender" value="女">👩 女</label></div>
 <label>年度（屆別）*<input id="year" inputmode="numeric" maxlength="3" pattern="\d{3}" placeholder="例如 115" required></label>
 <label>科系 *
 <select id="dept" required>
@@ -53,7 +55,7 @@
 <div class="card hidden" id="resultCard">
 <div class="result" id="result"></div>
 <div class="bank">
-<div>💌 歡迎信已寄到你的 Email（若沒看到請查垃圾郵件匣）。社費 <b>新台幣 10,000 元</b>，請轉帳至：</div>
+<div>💌 歡迎信已寄到你的 Email（若沒看到請查垃圾郵件匣）。社費 <b id="feeAmt">新台幣 10,000 元</b>，請轉帳至：</div>
 代碼：(004）臺灣銀行館前分行<br>戶名：章碧文<br>帳號：<b>007008144017</b>
 <div style="text-align:center;margin-top:10px"><img src="qr.png" alt="入社費收款碼" style="width:220px;max-width:80%;border-radius:10px;background:#fff"><div class="small">入社費收款碼（銀行 App 掃碼轉帳）</div></div>
 </div>
@@ -84,7 +86,7 @@ $('photo').addEventListener('change',e=>{
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();$('err').textContent='';
   const name=$('name').value.trim(),email=$('email').value.trim();
-  const year=$('year').value.trim();let dept=$('dept').value;if(dept==='其他')dept=$('deptOther').value.trim();
+  const year=$('year').value.trim();const gender=document.querySelector('input[name=gender]:checked').value;let dept=$('dept').value;if(dept==='其他')dept=$('deptOther').value.trim();
   let phone=$('phone').value.trim();const dg=phone.replace(/\D/g,'');if(/^09\d{8}$/.test(dg))phone=dg.slice(0,4)+'-'+dg.slice(4,7)+'-'+dg.slice(7);
   const m=parseInt(bm.value),d=parseInt(bd.value),size=$('size').value,diet=document.querySelector('input[name=diet]:checked').value;
   if(!/^\d{3}$/.test(year)){$('err').textContent='年度請填 3 位數字，例如 115。';return;}
@@ -94,7 +96,7 @@ $('form').addEventListener('submit',async e=>{
   const btn=$('submitBtn');btn.disabled=true;btn.textContent='魔法傳送中…'+(photoData?'（上傳照片中）':'');
   let ok=false,msg='';
   try{
-    const r=await apiPost({action:'register',name,year,dept,email,phone,birthday,zodiac:z.name,role:z.role,size,diet,photo:photoData});
+    const r=await apiPost({action:'register',name,gender,year,dept,email,phone,birthday,zodiac:z.name,role:z.role,size,diet,photo:photoData});
     if(r.ok){ok=true;msg=r.emailSent?'✅ 登錄成功！社員編號 '+r.id+'，歡迎信已寄出。':'✅ 登錄成功（社員編號 '+r.id+'），但歡迎信沒寄出去，請聯絡社長。';
       $('payLink').href=r.payUrl;$('payLink').classList.remove('hidden');}
     else msg='⚠️ 送出時遇到問題：'+(r.error||'未知錯誤')+'，請再試一次。';
@@ -102,7 +104,7 @@ $('form').addEventListener('submit',async e=>{
   btn.disabled=false;btn.textContent='✨ 送出，揭曉我的星座魔法';
   if(!ok){$('err').textContent=msg;return;}
   $('formCard').classList.add('hidden');$('resultCard').classList.remove('hidden');
-  $('result').innerHTML=magicCardHTML(name,z)+'<p class="small">年度：'+esc(year)+'　科系：'+esc(dept)+'　尺寸：'+size+'　飲食：'+diet+'</p>';
+  $('feeAmt').textContent='新台幣 '+(gender==='女'?'6,000':'10,000')+' 元';$('result').innerHTML=magicCardHTML(name,z)+'<p class="small">性別：'+gender+'　年度：'+esc(year)+'　科系：'+esc(dept)+'　尺寸：'+size+'　飲食：'+diet+'</p>';
   $('save').textContent=msg;window.scrollTo({top:0,behavior:'smooth'});
 });
 </script>
