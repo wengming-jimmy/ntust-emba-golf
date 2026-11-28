@@ -44,7 +44,7 @@
 <label><input type="radio" name="diet" value="葷食" checked>🍖 葷食</label>
 <label><input type="radio" name="diet" value="素食">🥬 素食</label>
 </div>
-<label>個人生活照（選填）<input id="photo" type="file" accept="image/*"></label>
+<label>個人生活照 *<input id="photo" type="file" accept="image/*" required></label>
 <img id="preview" class="preview hidden" alt="預覽">
 <p class="small">照片會自動縮小後上傳，只給社團內部做社員介紹用。</p>
 <button type="submit" id="submitBtn">✨ 送出，揭曉我的星座魔法</button>
@@ -93,6 +93,7 @@ $('form').addEventListener('submit',async e=>{
   if(!name||!dept||!email||!m||!d||!size){$('err').textContent='請把 * 欄位和生日月、日都填好喔。';return;}
   const z=golfZodiac(m,d);
   const birthday=(by.value?by.value+'/':'')+String(m).padStart(2,'0')+'/'+String(d).padStart(2,'0');
+  if(!photoData){$('err').textContent='請上傳一張個人生活照喔！';return;}
   const btn=$('submitBtn');btn.disabled=true;btn.textContent='魔法傳送中…'+(photoData?'（上傳照片中）':'');
   let ok=false,msg='';
   try{
