@@ -19,11 +19,11 @@
 .t{display:inline-block;padding:2px 10px;border-radius:10px;font-size:13px;font-weight:bold;background:rgba(255,255,255,.15);color:#cfe8d4}
 .m.off .t{background:#ffe08a;color:#1f4d2e}
 .n{font-size:21px;font-weight:bold;color:#fff;margin:6px 0 2px}
-.d{font-size:14px;color:#cfe8d4}
+.y,.d{font-size:14px;color:#cfe8d4;white-space:nowrap;word-break:keep-all;margin-top:3px}.t,.n,.z{white-space:nowrap;word-break:keep-all}
 .z{font-size:14px;color:#ffe08a;margin-top:4px}
 .sec{color:#ffe08a;font-size:20px;margin:26px 0 0;border-bottom:1px solid rgba(255,224,138,.35);padding-bottom:6px}
 .cnt{text-align:center;color:#cfe8d4}
-@media(max-width:480px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}.n{font-size:18px}}
+@media(max-width:480px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}.n{font-size:18px}.y,.d{font-size:12.5px}.b{padding:8px 4px 12px}}
 </style>
 </head>
 <body>
@@ -39,8 +39,9 @@ function card(m){
   const ph=m.photo?'<img loading="lazy" src="https://lh3.googleusercontent.com/d/'+encodeURIComponent(m.photo)+'=w500" alt="'+esc(m.name)+'">':'⛳';
   return '<div class="m'+(off?' off':'')+'"><div class="ph">'+ph+'</div><div class="b">'
     +'<span class="t">'+esc(m.title||'社員')+'</span>'
+    +(m.year?'<div class="y">'+esc(m.year)+' 年度</div>':'')
+    +'<div class="d">'+esc(m.dept)+'</div>'
     +'<div class="n">'+esc(m.name)+'</div>'
-    +'<div class="d">'+(m.year?esc(m.year)+' 年度・':'')+esc(m.dept)+'</div>'
     +(m.zodiac?'<div class="z">'+(z?z.icon+' ':'')+esc(m.zodiac)+'</div>':'')
     +'</div></div>';
 }
