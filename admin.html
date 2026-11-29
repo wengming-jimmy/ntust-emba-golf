@@ -17,6 +17,7 @@
 .row .info{flex:1;min-width:240px;line-height:1.6}
 .row button{width:auto;padding:8px 12px;font-size:14px;margin:0}
 .tag{display:inline-block;padding:2px 8px;border-radius:8px;font-size:13px}
+.tag.officer{background:#ffe08a;color:#1f4d2e;font-weight:bold}.tag.member{background:rgba(255,255,255,.15);color:#cfe8d4}
 .paid{background:#2e8b57}.unpaid{background:#8b3a3a}
 .tools{display:flex;gap:10px;flex-wrap:wrap}.tools button{width:auto;flex:1}
 @media(max-width:600px){.stats{grid-template-columns:1fr 1fr}}
@@ -45,7 +46,7 @@
 <button class="secondary" onclick="lock()">🔒 鎖定後台</button>
 </div>
 <input id="search" placeholder="搜尋姓名、年度、科系、編號、後5碼…" oninput="render()" style="margin-top:12px">
-<select id="filter" onchange="render()"><option value="">全部</option><option value="paid">已回填</option><option value="unpaid">未回填</option></select>
+<select id="filter" onchange="render()"><option value="">全部</option><option value="paid">已回填</option><option value="unpaid">未回填</option><option value="officer">幹部</option></select>
 </div>
 <div class="card" id="list"></div>
 </div>
@@ -71,17 +72,20 @@ function render(){
   $('sVeg').textContent=R.filter(r=>r[10]==='素食').length;
   const sz={};R.forEach(r=>sz[r[9]]=(sz[r[9]]||0)+1);
   $('sizes').textContent='衣服尺寸：'+Object.entries(sz).map(([k,v])=>k+'×'+v).join('　');
-  const rows=R.filter(r=>(!q||r.join(' ').includes(q))&&(!f||(f==='paid'?r[14]:!r[14])));
-  $('list').innerHTML=rows.length?rows.map(r=>'<div class="row"><div class="info"><b>'+esc(r[1])+'　'+esc(r[2])+'</b>　'+(r[17]?esc(r[17])+'　':'')+(r[16]?esc(r[16])+' 年度　':'')+esc(r[3])+'　'
+  const rows=R.filter(r=>(!q||r.join(' ').includes(q))&&(!f||(f==='officer'?(r[18]&&r[18]!=='社員'):f==='paid'?r[14]:!r[14])));
+  $('list').innerHTML=rows.length?rows.map(r=>'<div class="row"><div class="info"><b>'+esc(r[1])+'　'+esc(r[2])+'</b>　<span class="tag '+(r[18]&&r[18]!=='社員'?'officer':'member')+'">'+esc(r[18]||'社員')+'</span>　'+(r[17]?esc(r[17])+'　':'')+(r[16]?esc(r[16])+' 年度　':'')+esc(r[3])+'　'
     +(r[14]?'<span class="tag paid">後5碼 '+esc(r[14])+'</span>':'<span class="tag unpaid">未回填</span>')+'<br>'
     +'<span class="small">'+esc(r[4])+'　'+esc(r[5])+'　生日 '+esc(r[6])+' '+esc(r[7])+'　'+esc(r[9])+'／'+esc(r[10])+'　角色：'+esc(r[8])+'　'+esc(r[13])
     +(r[12+0]&&r[11]&&r[11].startsWith('http')?'　<a style="color:#ffe08a" target="_blank" href="'+esc(r[11])+'">生活照</a>':'')+'</span></div>'
+    +'<button class="secondary" onclick="editTitle(\''+r[1]+'\',\''+esc(r[18]||'社員')+'\')">改職務</button>'
     +'<button class="secondary" onclick="editLast5(\''+r[1]+'\')">改後5碼</button>'
     +'<button class="secondary" onclick="resend(\''+r[1]+'\')">重寄信</button>'
     +'<button class="secondary" onclick="del(\''+r[1]+'\',\''+esc(r[2])+'\')">刪除</button></div>').join(''):'<p>目前沒有資料</p>';
 }
 async function act(body,ok){const r=await apiPost(Object.assign({adminKey:KEY},body));if(!r.ok)alert(r.error||'失敗');else{if(ok)alert(ok);load();}}
 function editLast5(id){const v=prompt('輸入 '+id+' 的匯款後5碼（留空＝清除）');if(v===null)return;if(v&&!/^\d{5}$/.test(v))return alert('請填 5 位數字');act({action:'update',id,last5:v});}
+const TITLES=['社長','副社長','總幹事','對內總幹事','對外總幹事','財務長','採購長','公關長','資訊長','活動長','行政長','社員'];
+function editTitle(id,cur){const v=prompt('輸入 '+id+' 的職務（例如：'+TITLES.join('、')+'）\n沒有職務請填「社員」',cur);if(v===null)return;const t=v.trim()||'社員';if(t.length>20)return alert('職務太長了');act({action:'update',id,title:t});}
 function resend(id){if(confirm('重寄歡迎信給 '+id+'？'))act({action:'resend',id},'已重寄');}
 function del(id,n){if(confirm('確定刪除 '+id+' '+n+'？無法復原'))act({action:'remove',id});}
 function exportCsv(){
